@@ -1,54 +1,94 @@
 <?php
 
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Api\AuthController;
-use App\Http\Controllers\Api\UserController;
+use Illuminate\Support\Facades\Hash;
 
-/*
-|--------------------------------------------------------------------------
-| API Routes
-|--------------------------------------------------------------------------
-|
-| Here is where you can register API routes for your application. These
-| routes are loaded by the RouteServiceProvider and all of them will
-| be assigned to the "api" middleware group. Make something great!
-|
-*/
+Route::post('/register', function (Request $request) {
+    $request->validate([
+        'name' => 'required|string',
+        'email' => 'required|email|unique:users,email',
+        'password' => 'required|min:6',
+        'phone' => 'nullable|string',
+        'address' => 'nullable|string',
+    ]);
 
-Route::post('/register', [AuthController::class, 'register']);
-Route::post('/login', [AuthController::class, 'login']);
+    $user = User::create([
+        'name' => $request->name,
+        'email' => $request->email,
+        'password' => Hash::make($request->password),
+        'phone' => $request->phone,
+        'address' => $request->address,
+        'status' => 'active',
+    ]);
 
-Route::get('/users/{id}/validate', [UserController::class, 'validateMember']);
+    return response()->json([
+        'message' => 'Registrasi berhasil',
+        'data' => $user
+    ], 201);
+});
 
-Route::middleware('auth:sanctum')->group(function () {
-    Route::post('/logout', [AuthController::class, 'logout']);
-    Route::get('/profile', [UserController::class, 'profile']);
-    Route::put('/profile', [UserController::class, 'updateProfile']);
+Route::post('/login', function (Request $request) {
+    $credentials = $request->only('email', 'password');
 
-    Route::get('/users/{id}/borrowings', [UserController::class, 'borrowingHistory']);
+    if (!$token = auth('api')->attempt($credentials)) {
+        return response()->json([
+            'message' => 'Email atau password salah'
+        ], 401);
+    }
+
+    return response()->json([
+        'message' => 'Login berhasil',
+        'token_type' => 'bearer',
+        'access_token' => $token,
+        'user' => auth('api')->user()
+    ]);
+});
+
+Route::middleware('auth:api')->group(function () {
+    Route::get('/profile', function () {
+        return response()->json([
+            'message' => 'Data profil berhasil diambil',
+            'data' => auth('api')->user()
+        ]);
+    });
+
+    Route::post('/logout', function () {
+        auth('api')->logout();
+
+        return response()->json([
+            'message' => 'Logout berhasil'
+        ]);
+    });
 });
 
 Route::get('/users/{id}/validate', function ($id) {
-    $user = \App\Models\User::find($id);
+    $user = User::find($id);
 
     if (!$user) {
         return response()->json([
             'valid' => false,
-            'message' => 'User tidak ditemukan'
+            'message' => 'Member tidak ditemukan'
         ], 404);
     }
 
     if ($user->status !== 'active') {
         return response()->json([
             'valid' => false,
-            'message' => 'User tidak aktif'
+            'message' => 'Member tidak aktif'
         ], 403);
     }
 
     return response()->json([
         'valid' => true,
-        'message' => 'User aktif',
-        'data' => $user
+        'message' => 'Member aktif dan boleh melakukan peminjaman',
+        'data' => [
+            'id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'status' => $user->status,
+        ]
     ]);
 });
+
