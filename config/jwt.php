@@ -46,7 +46,7 @@ return [
         |
         */
 
-        'public' => env('JWT_PUBLIC_KEY'),
+        'public' => env('JWT_PUBLIC_KEY', 'file://' . storage_path('keys/jwt_public.pem')),
 
         /*
         |--------------------------------------------------------------------------
@@ -59,7 +59,7 @@ return [
         |
         */
 
-        'private' => env('JWT_PRIVATE_KEY'),
+        'private' => env('JWT_PRIVATE_KEY', 'file://' . storage_path('keys/jwt_private.pem')),
 
         /*
         |--------------------------------------------------------------------------
@@ -122,7 +122,7 @@ return [
     |
     */
 
-    'algo' => env('JWT_ALGO', 'HS256'),
+    'algo' => env('JWT_ALGO', 'RS256'),
 
     /*
     |--------------------------------------------------------------------------

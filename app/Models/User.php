@@ -16,9 +16,6 @@ class User extends Authenticatable implements JWTSubject
         'name',
         'email',
         'password',
-        'phone',
-        'address',
-        'status',
     ];
 
     protected $hidden = [
@@ -33,6 +30,9 @@ class User extends Authenticatable implements JWTSubject
 
     public function getJWTCustomClaims()
     {
-        return [];
+        return [
+            // Book service admin middleware expects this claim.
+            'role' => env('JWT_DEFAULT_ROLE', 'admin'),
+        ];
     }
 }

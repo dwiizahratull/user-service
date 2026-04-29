@@ -10,17 +10,12 @@ Route::post('/register', function (Request $request) {
         'name' => 'required|string',
         'email' => 'required|email|unique:users,email',
         'password' => 'required|min:6',
-        'phone' => 'nullable|string',
-        'address' => 'nullable|string',
     ]);
 
     $user = User::create([
         'name' => $request->name,
         'email' => $request->email,
         'password' => Hash::make($request->password),
-        'phone' => $request->phone,
-        'address' => $request->address,
-        'status' => 'active',
     ]);
 
     return response()->json([
@@ -73,13 +68,6 @@ Route::get('/users/{id}/validate', function ($id) {
         ], 404);
     }
 
-    if ($user->status !== 'active') {
-        return response()->json([
-            'valid' => false,
-            'message' => 'Member tidak aktif'
-        ], 403);
-    }
-
     return response()->json([
         'valid' => true,
         'message' => 'Member aktif dan boleh melakukan peminjaman',
@@ -87,7 +75,6 @@ Route::get('/users/{id}/validate', function ($id) {
             'id' => $user->id,
             'name' => $user->name,
             'email' => $user->email,
-            'status' => $user->status,
         ]
     ]);
 });
